@@ -288,3 +288,21 @@ git commit -m "test: add SauceDemo JavaScript login automation"
 npm run test:chrome:happy
 npx playwright test tests/vishalE2Efolder/login.spec.js --project=chromium --headed --workers=1
 ```
+
+## 16. Manual GitHub Actions Workflow
+
+The workflow is available under **Actions → SauceDemo Playwright E2E → Run workflow**.
+
+Before starting a run, select:
+
+| Input | Options |
+|---|---|
+| Branch | Branch name, default `main` |
+| Application URL | Any SauceDemo-compatible URL, default `https://www.saucedemo.com/` |
+| Browser | Chromium, Firefox, or WebKit |
+| Test scope | Happy path, all checkout tests, or AC1–AC5 |
+| Slow motion | 0, 400, 800, or 1200 ms |
+
+The workflow checks out the selected branch, installs Node and the selected browser, runs the chosen Playwright scope against the entered URL, and uploads reports, screenshots, traces, and test results as a 30-day artifact.
+
+Workflow file: `.github/workflows/playwright.yml`
