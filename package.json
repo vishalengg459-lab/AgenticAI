@@ -1,0 +1,18 @@
+{
+  "name": "agenticai",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test:chrome:happy": "playwright test tests/vishalE2Efolder/login.spec.js --grep \"AC4 - finish\" --project=chromium --headed --workers=1",
+    "report:open": "playwright show-report"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^26.6.12"
+  }
+}
