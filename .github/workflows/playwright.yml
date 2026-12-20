@@ -14,9 +14,9 @@ on:
         default: ''
         type: string
       application_url:
-        description: 'SauceDemo application URL'
-        required: true
-        default: 'https://www.saucedemo.com/'
+        description: 'Optional URL override (leave empty to use environment default)'
+        required: false
+        default: ''
         type: string
       browser:
         description: 'Browser project'
@@ -27,6 +27,7 @@ on:
           - chromium
           - firefox
           - webkit
+          - all
       test_scope:
         description: 'Tests to execute'
         required: true
@@ -40,10 +41,19 @@ on:
           - ac3
           - ac4
           - ac5
+      retries:
+        description: 'Retry attempts'
+        required: true
+        default: '1'
+        type: choice
+        options:
+          - '0'
+          - '1'
+          - '2'
       slow_motion:
         description: 'Slow-motion delay in milliseconds'
         required: true
-        default: '800'
+        default: '0'
         type: choice
         options:
           - '0'
@@ -61,30 +71,99 @@ on:
           - Staging
           - Production
   push:
-    branches:
-      - main
-      - master
+    branches: [main, master]
   pull_request:
-    branches:
-      - main
-      - master
+    branches: [main, master]
+  schedule:
+    - cron: '0 4 * * *'
 
 permissions:
   contents: read
 
+concurrency:
+  group: saucedemo-${{ github.workflow }}-${{ inputs.target_environment || 'none' }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  playwright-tests:
-    name: Playwright ${{ inputs.browser || 'chromium' }} • ${{ inputs.target_environment || 'none' }}
-    timeout-minutes: 60
+  prepare:
+    name: Validate run parameters
     runs-on: ubuntu-latest
+    outputs:
+      ref: ${{ steps.resolve.outputs.ref }}
+      base_url: ${{ steps.resolve.outputs.base_url }}
+      browsers: ${{ steps.resolve.outputs.browsers }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Resolve branch, tag, browser, and environment
+        id: resolve
+        shell: bash
+        env:
+          BRANCH_NAME: ${{ inputs.branch_name || 'main' }}
+          TAG_NAME: ${{ inputs.tag_name || '' }}
+          CUSTOM_URL: ${{ inputs.application_url || '' }}
+          ENVIRONMENT: ${{ inputs.target_environment || 'none' }}
+          BROWSER_INPUT: ${{ inputs.browser || 'chromium' }}
+        run: |
+          if [ -n "$TAG_NAME" ]; then
+            if git show-ref --verify --quiet "refs/tags/$TAG_NAME"; then
+              REF="$TAG_NAME"
+            else
+              echo "Tag '$TAG_NAME' does not exist." >&2
+              exit 1
+            fi
+          elif git show-ref --verify --quiet "refs/heads/$BRANCH_NAME" || git ls-remote --exit-code --heads origin "$BRANCH_NAME" >/dev/null 2>&1; then
+            REF="$BRANCH_NAME"
+          else
+            echo "Branch '$BRANCH_NAME' does not exist." >&2
+            exit 1
+          fi
+
+          case "$ENVIRONMENT" in
+            QA) DEFAULT_URL='https://www.saucedemo.com/' ;;
+            Staging) DEFAULT_URL='https://www.saucedemo.com/' ;;
+            Production) DEFAULT_URL='https://www.saucedemo.com/' ;;
+            *) DEFAULT_URL='https://www.saucedemo.com/' ;;
+          esac
+
+          BASE_URL="${CUSTOM_URL:-$DEFAULT_URL}"
+          if [ "$BROWSER_INPUT" = "all" ]; then
+            BROWSERS='["chromium","firefox","webkit"]'
+          else
+            BROWSERS="[\"$BROWSER_INPUT\"]"
+          fi
+
+          echo "ref=$REF" >> "$GITHUB_OUTPUT"
+          echo "base_url=$BASE_URL" >> "$GITHUB_OUTPUT"
+          echo "browsers=$BROWSERS" >> "$GITHUB_OUTPUT"
+          echo "### SauceDemo Run" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **Reference:** \`$REF\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **Environment:** \`$ENVIRONMENT\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **URL:** \`$BASE_URL\`" >> "$GITHUB_STEP_SUMMARY"
+
+  playwright-tests:
+    name: ${{ inputs.target_environment || 'none' }} / ${{ matrix.browser }}
+    needs: prepare
+    timeout-minutes: 30
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.target_environment != 'none' && inputs.target_environment || '' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: ${{ fromJSON(needs.prepare.outputs.browsers) }}
     env:
       TARGET_ENVIRONMENT: ${{ inputs.target_environment || 'none' }}
+      BASE_URL: ${{ needs.prepare.outputs.base_url }}
+      SLOW_MO: ${{ inputs.slow_motion || '0' }}
+      RETRIES: ${{ inputs.retries || '1' }}
 
     steps:
-      - name: Checkout selected branch
+      - name: Checkout selected branch or tag
         uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.tag_name || inputs.branch_name || github.ref_name }}
+          ref: ${{ needs.prepare.outputs.ref }}
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -96,14 +175,14 @@ jobs:
         run: npm ci
 
       - name: Install Playwright browser
-        run: npx playwright install --with-deps ${{ inputs.browser || 'chromium' }}
+        run: npx playwright install --with-deps ${{ matrix.browser }}
 
-      - name: Select test command
+      - name: Build selected test command
         id: test-command
         shell: bash
         env:
           TEST_SCOPE: ${{ inputs.test_scope || 'all-checkout' }}
-          BROWSER: ${{ inputs.browser || 'chromium' }}
+          BROWSER: ${{ matrix.browser }}
         run: |
           TEST_FILE="tests/vishalE2Efolder/login.spec.js"
           case "$TEST_SCOPE" in
@@ -117,22 +196,28 @@ jobs:
           esac
 
           if [ -n "$GREP" ]; then
-            echo "command=npx playwright test \"$TEST_FILE\" --grep \"$GREP\" --project=$BROWSER --workers=1 --reporter=list" >> "$GITHUB_OUTPUT"
+            COMMAND="npx playwright test \"$TEST_FILE\" --grep \"$GREP\" --project=$BROWSER --workers=1 --retries=$RETRIES"
           else
-            echo "command=npx playwright test \"$TEST_FILE\" --project=$BROWSER --workers=1 --reporter=list" >> "$GITHUB_OUTPUT"
+            COMMAND="npx playwright test \"$TEST_FILE\" --project=$BROWSER --workers=1 --retries=$RETRIES"
           fi
+          echo "command=$COMMAND" >> "$GITHUB_OUTPUT"
 
       - name: Run selected SauceDemo E2E tests
-        env:
-          BASE_URL: ${{ inputs.application_url || 'https://www.saucedemo.com/' }}
-          SLOW_MO: ${{ inputs.slow_motion || '800' }}
         run: ${{ steps.test-command.outputs.command }}
+
+      - name: Add browser result summary
+        if: always()
+        shell: bash
+        run: |
+          echo "### ${{ matrix.browser }} result" >> "$GITHUB_STEP_SUMMARY"
+          echo "- URL: \`$BASE_URL\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Scope: \`${{ inputs.test_scope || 'all-checkout' }}\`" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload Playwright report and traces
         uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
-          name: sauce-demo-${{ inputs.browser || 'chromium' }}-${{ inputs.test_scope || 'all-checkout' }}
+          name: sauce-demo-${{ matrix.browser }}-${{ inputs.test_scope || 'all-checkout' }}
           path: |
             playwright-report/
             test-results/

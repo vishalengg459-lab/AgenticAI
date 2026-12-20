@@ -10,8 +10,7 @@ class LoginPage {
   }
 
   async goto() {
-    const baseUrl = process.env.BASE_URL || 'https://www.saucedemo.com/';
-    await this.page.goto(baseUrl);
+    await this.page.goto('/');
   }
 
   async login(username, password) {

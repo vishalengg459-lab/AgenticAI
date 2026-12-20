@@ -1,0 +1,10 @@
+{
+  "compilerOptions": {
+    "types": ["node", "@playwright/test"],
+    "module": "commonjs",
+    "target": "ES2022",
+    "esModuleInterop": true,
+    "skipLibCheck": true
+  },
+  "include": ["playwright.config.ts", "tests/**/*.ts", "tests/**/*.js"]
+}

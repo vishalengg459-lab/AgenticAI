@@ -4,6 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
+    "test:chrome:all": "playwright test tests/vishalE2Efolder/login.spec.js --project=chromium --workers=1",
     "test:chrome:happy": "playwright test tests/vishalE2Efolder/login.spec.js --grep \"AC4 - finish\" --project=chromium --headed --workers=1",
     "report:open": "playwright show-report"
   },

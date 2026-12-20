@@ -304,3 +304,15 @@ Before starting a run, select:
 The workflow checks out the selected branch, installs Node and the selected browser, runs the chosen Playwright scope against the entered URL, and uploads reports, screenshots, traces, and test results as a 30-day artifact.
 
 Workflow file: `.github/workflows/playwright.yml`
+
+### Robust workflow behavior
+
+- Validates that the selected branch or tag exists before test execution.
+- Resolves QA, Staging, Production, custom URL, browser, scope, retry, and slow-motion settings.
+- Supports Chromium, Firefox, WebKit, or all-browser matrix execution.
+- Cancels older duplicate runs for the same workflow, environment, and ref.
+- Runs nightly at 04:00 UTC and on pushes or pull requests to `main`/`master`.
+- Retains HTML, JUnit, custom, trace, screenshot, and video evidence.
+- Publishes run parameters and browser status to GitHub Actions summaries.
+- Uses timeout, single-worker execution, retries, and failure evidence for stable CI runs.
+- QA, Staging, and Production selections use GitHub Environment protection rules if those environments are configured.
