@@ -316,3 +316,17 @@ Workflow file: `.github/workflows/playwright.yml`
 - Publishes run parameters and browser status to GitHub Actions summaries.
 - Uses timeout, single-worker execution, retries, and failure evidence for stable CI runs.
 - QA, Staging, and Production selections use GitHub Environment protection rules if those environments are configured.
+
+## 16.1 Full Framework Validation
+
+| Field | Value |
+|---|---|
+| Browser | Chromium |
+| Workers | 1 |
+| Scope | Complete SauceDemo checkout suite |
+| Command | `npm run test:chrome:all` |
+| Result | 7 passed, 0 failed, 0 skipped |
+| Duration | Approximately 77 seconds |
+| Custom report | `reports/saucedemo-report.html` |
+| Standard report | `playwright-report/` |
+| JUnit report | `test-results/playwright-junit.xml` |
