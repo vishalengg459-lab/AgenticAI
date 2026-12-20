@@ -4,9 +4,14 @@ on:
   workflow_dispatch:
     inputs:
       branch_name:
-        description: 'Branch to test'
-        required: true
+        description: 'Branch name to test'
+        required: false
         default: 'main'
+        type: string
+      tag_name:
+        description: 'Optional tag to test instead of the branch'
+        required: false
+        default: ''
         type: string
       application_url:
         description: 'SauceDemo application URL'
@@ -45,6 +50,16 @@ on:
           - '400'
           - '800'
           - '1200'
+      target_environment:
+        description: 'Target environment'
+        required: true
+        default: 'none'
+        type: choice
+        options:
+          - none
+          - QA
+          - Staging
+          - Production
   push:
     branches:
       - main
@@ -59,15 +74,17 @@ permissions:
 
 jobs:
   playwright-tests:
-    name: Playwright ${{ inputs.browser || 'chromium' }}
+    name: Playwright ${{ inputs.browser || 'chromium' }} • ${{ inputs.target_environment || 'none' }}
     timeout-minutes: 60
     runs-on: ubuntu-latest
+    env:
+      TARGET_ENVIRONMENT: ${{ inputs.target_environment || 'none' }}
 
     steps:
       - name: Checkout selected branch
         uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.branch_name || github.ref_name }}
+          ref: ${{ inputs.tag_name || inputs.branch_name || github.ref_name }}
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
