@@ -1,88 +1,66 @@
-Application: [SauceDemo](https://www.saucedemo.com/?utm_source=chatgpt.com)
-Module: Login
-Feature: User Authentication
-1. Objective
-Verify that users can successfully log in to the SauceDemo application using valid credentials and that appropriate validation messages are displayed for invalid or missing credentials.
-2. Acceptance Criteria
-AC01 – Successful login with valid credentials
-- Given the user is on the SauceDemo login page.
-- When the user enters a valid username and password.
-- And clicks the Login button.
-- Then the user should be successfully authenticated.
-- And the user should be redirected to the Products page.
-- And the Products heading should be displayed.
+User Story: SCRUM-101 - E-commerce Checkout Process
+Story Title
+As a customer, I want to complete my purchase through a checkout process so that I can order products online.
 
-AC02 – Login with invalid username
-- Given the user is on the login page.
-- When the user enters an invalid username and a valid password.
-- And clicks Login.
-- Then the user should remain on the login page.
-- And an appropriate error message should be displayed.
+Story Description
+Implement a complete checkout flow that allows customers to review their cart, enter shipping information, select payment method, and confirm their order. The checkout process should be intuitive, secure, and provide clear feedback at each step.
 
-AC03 – Login with invalid password
-- Given the user is on the login page.
-- When the user enters a valid username and an invalid password.
-- And clicks Login.
-- Then the user should remain on the login page.
-- And an appropriate error message should be displayed.
+Application URL
+https://www.saucedemo.com
 
-AC04 – Login with both invalid credentials
-
-- Given the user is on the login page.
-- When the user enters an invalid username and password.
-- And clicks Login.
-- Then the login should fail.
-- And an appropriate authentication error message should be displayed.
-
-AC05 – Login with empty username
-- Given the user is on the login page.
-- When the user leaves the username field empty.
-- And enters a valid password.
-- And clicks Login.
-- Then the login should fail.
-- And an error message indicating that the username is required should be displayed.
-
-AC06 – Login with empty password
-- Given the user is on the login page.
-- When the user enters a valid username.
-- And leaves the password field empty.
-- And clicks Login.
-- Then the login should fail.
-- And an error message indicating that the password is required should be displayed.
-
-AC07 – Login with both fields empty
-- Given the user is on the login page.
-- When the user leaves both username and password fields empty.
-- And clicks Login.
-- Then the login should fail.
-- And an appropriate validation message should be displayed.
-
-AC08 – Password masking
-- Given the user is on the login page.
-- When the user enters a password.
-- Then the password characters should be masked.
-- And the actual password should not be visible in plain text.
-
-AC09 – Locked-out user
-- Given the user is on the login page.
-- When the user enters the locked-out user's credentials.
-- And clicks Login.
-- Then the login should fail.
-- And an appropriate locked-out user message should be displayed.
-
-AC10 – Error message dismissal
-- Given an error message is displayed after an unsuccessful login.
-- When the user clicks the error message close icon.
-- Then the error message should disappear.
-- And the user should remain on the login page.
-3. Test Data
-The following credentials are available for testing. 
-saucelabs-training.github.io+1
-
-Username	Password	Expected Result
-standard_user	secret_sauce	Successful login
-locked_out_user	secret_sauce	Login rejected
-problem_user	secret_sauce	Successful login
-performance_glitch_user	secret_sauce	Successful login
-error_user	secret_sauce	Successful login
-visual_user	secret_sauce	Successful login
+Test Credentials
+Username: standard_user
+Password: secret_sauce
+Acceptance Criteria
+AC1: Cart Review
+GIVEN I am a logged-in user with items in my cart
+WHEN I navigate to the cart page
+THEN I should see all added items with their details (name, description, price, quantity)
+AND I should see the total price calculation
+AND I should have options to continue shopping or proceed to checkout
+AC2: Checkout Information Entry
+GIVEN I am on the cart page with items
+WHEN I click the "Checkout" button
+THEN I should be redirected to the checkout information page
+AND I should see form fields for First Name, Last Name, and Zip/Postal Code
+AND all fields should be mandatory
+WHEN I leave any field empty and click Continue
+THEN I should see an error message indicating which field is required
+AC3: Order Overview
+GIVEN I have entered valid checkout information
+WHEN I click the "Continue" button
+THEN I should be redirected to the checkout overview page
+AND I should see a summary of all items in my order
+AND I should see payment and shipping information
+AND I should see the subtotal, tax, and total amount
+AND I should have options to Cancel or Finish the order
+AC4: Order Completion
+GIVEN I am on the checkout overview page
+WHEN I click the "Finish" button
+THEN I should be redirected to the order confirmation page
+AND I should see a success message confirming my order
+AND I should see a "Back Home" button to return to the products page
+AC5: Error Handling
+GIVEN I am on the checkout information page
+WHEN I enter invalid data (e.g., special characters, incomplete information)
+THEN I should see appropriate validation error messages
+AND I should not be able to proceed until all fields are valid
+Business Rules
+All checkout form fields are mandatory
+Users must be logged in to access checkout
+Cart cannot be empty when proceeding to checkout
+Order confirmation should clear the cart
+Users can cancel checkout at any step and return to cart
+Technical Notes
+Use Playwright for test automation
+Test across Chrome, Firefox, and Safari browsers
+Ensure mobile responsiveness in checkout flow
+Validate all form validation messages
+Test navigation flow and back button behavior
+Definition of Done
+ All acceptance criteria have test cases
+ Manual exploratory testing completed
+ Automated test scripts created and passing
+ Test results documented
+ Bugs logged for any failures
+ Code committed to repository
